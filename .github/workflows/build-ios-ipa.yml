@@ -27,7 +27,7 @@ jobs:
 
       - name: Add Capacitor iOS Platform
         run: |
-          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/ios
+          npm install --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
           npx cap add ios
           npx cap sync ios
           if [ -f "ios/App/Podfile" ] && [ ! -d "ios/App/App.xcworkspace" ]; then
