@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile document for a PG seeker (user) or PG hostel owner (owner). Strictly readable and writable only by the authenticated owner of the UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "owner"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "dob": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{10}$"
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Male", "Female", "Other"]
+        },
+        "occupation": {
+          "type": "string",
+          "enum": ["Studying", "Employee", "Owner"]
+        },
+        "collegeName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "courseDegree": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "yearOfStudy": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "experienceYears": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "pgName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "name", "email", "phone", "createdAt", "updatedAt"]
+    },
+    "UserFavourite": {
+      "title": "UserFavourite",
+      "description": "Private favourite reference stored under a user's subcollection. Never readable by PG owners.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pgId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "pgId", "createdAt"]
+    },
+    "PGHostel": {
+      "title": "PGHostel",
+      "description": "Published Paying Guest hostel listing with location coordinates, rent range, amenities, gallery photos, and anonymized favourite count.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{10}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "address": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "area": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "rentMin": {
+          "type": "number"
+        },
+        "rentMax": {
+          "type": "number"
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Boys", "Girls", "Unisex"]
+        },
+        "sharingTypes": {
+          "type": "array"
+        },
+        "roomType": {
+          "type": "string",
+          "enum": ["AC", "Non-AC", "Both"]
+        },
+        "food": {
+          "type": "string",
+          "enum": ["With food", "Without food"]
+        },
+        "features": {
+          "type": "array"
+        },
+        "photos": {
+          "type": "array"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "favouritesCount": {
+          "type": "number"
+        },
+        "ratingAvg": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "number"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "contact",
+        "email",
+        "address",
+        "area",
+        "lat",
+        "lng",
+        "rentMin",
+        "rentMax",
+        "gender",
+        "sharingTypes",
+        "roomType",
+        "food",
+        "features",
+        "photos",
+        "favouritesCount",
+        "ratingAvg",
+        "ratingCount",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PGReview": {
+      "title": "PGReview",
+      "description": "Verified resident review and star rating for a PG hostel.",
+      "type": "object",
+      "properties": {
+        "pgId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reviewerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["pgId", "userId", "reviewerName", "rating", "comment", "createdAt"]
+    },
+    "PGNotification": {
+      "title": "PGNotification",
+      "description": "Topic broadcast notification published to all_users when a PG owner lists a new PG hostel.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "enum": ["all_users"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["new_pg"]
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pgId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pgName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "area": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rentMin": {
+          "type": "number"
+        },
+        "rentMax": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["topic", "type", "ownerId", "pgId", "pgName", "area", "rentMin", "rentMax", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user and PG owner profiles isolated strictly by UID."
+    },
+    "/users/{userId}/favourites/{pgId}": {
+      "schema": { "$ref": "#/entities/UserFavourite" },
+      "description": "Private favourite records per user; never accessible to PG owners."
+    },
+    "/pgs/{pgId}": {
+      "schema": { "$ref": "#/entities/PGHostel" },
+      "description": "PG hostel listings with anonymized favouritesCount."
+    },
+    "/pgs/{pgId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PGReview" },
+      "description": "Verified reviews and ratings for a PG hostel."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/PGNotification" },
+      "description": "Broadcast notifications for newly added PGs subscribed via topic all_users."
+    }
+  }
+}

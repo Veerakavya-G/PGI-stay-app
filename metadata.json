@@ -1,0 +1,6 @@
+{
+  "name": "PGI Stay",
+  "description": "Paying Guest (PG) hostel finder and owner platform for Plant Green Inertia Private Limited with Firebase, Google Maps, daily quotes, notifications, and home screen widget.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,296 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidPhone(phone) {
+      return phone is string && phone.size() == 10 && phone.matches('^[0-9]{10}$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 150 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'name', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'role', 'name', 'dob', 'email', 'address', 'phone',
+          'gender', 'occupation', 'collegeName', 'courseDegree', 'yearOfStudy',
+          'experienceYears', 'companyName', 'pgName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.role in ['user', 'owner']
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && isValidOptionalString(data, 'dob', 20)
+        && isValidEmail(data.email)
+        && isValidOptionalString(data, 'address', 300)
+        && isValidPhone(data.phone)
+        && (!('gender' in data) || data.gender in ['Male', 'Female', 'Other'])
+        && (!('occupation' in data) || data.occupation in ['Studying', 'Employee', 'Owner'])
+        && isValidOptionalString(data, 'collegeName', 150)
+        && isValidOptionalString(data, 'courseDegree', 120)
+        && isValidOptionalString(data, 'yearOfStudy', 40)
+        && isValidOptionalString(data, 'experienceYears', 30)
+        && isValidOptionalString(data, 'companyName', 150)
+        && isValidOptionalString(data, 'pgName', 140)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavourite(data) {
+      return data.keys().hasAll(['userId', 'pgId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'pgId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.pgId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPg(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'contact', 'email', 'address', 'area',
+          'lat', 'lng', 'rentMin', 'rentMax', 'gender', 'sharingTypes',
+          'roomType', 'food', 'features', 'photos',
+          'favouritesCount', 'ratingAvg', 'ratingCount', 'isPublished',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'contact', 'email', 'address', 'area',
+          'lat', 'lng', 'rentMin', 'rentMax', 'gender', 'sharingTypes',
+          'roomType', 'food', 'features', 'photos', 'description',
+          'favouritesCount', 'ratingAvg', 'ratingCount', 'isPublished',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && isValidPhone(data.contact)
+        && isValidEmail(data.email)
+        && data.address is string && data.address.size() >= 4 && data.address.size() <= 300
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 100
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.rentMin is number && data.rentMin >= 1000 && data.rentMin <= 200000
+        && data.rentMax is number && data.rentMax >= data.rentMin && data.rentMax <= 250000
+        && data.gender in ['Boys', 'Girls', 'Unisex']
+        && data.sharingTypes is list && data.sharingTypes.size() >= 1 && data.sharingTypes.size() <= 6
+        && data.sharingTypes[0] is string
+        && data.roomType in ['AC', 'Non-AC', 'Both']
+        && data.food in ['With food', 'Without food']
+        && data.features is list && data.features.size() <= 20
+        && (data.features.size() == 0 || data.features[0] is string)
+        && data.photos is list && data.photos.size() >= 1 && data.photos.size() <= 8
+        && data.photos[0] is string
+        && isValidOptionalString(data, 'description', 600)
+        && data.favouritesCount is int && data.favouritesCount >= 0
+        && data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5
+        && data.ratingCount is int && data.ratingCount >= 0
+        && data.isPublished is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['pgId', 'userId', 'reviewerName', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['pgId', 'userId', 'reviewerName', 'rating', 'comment', 'createdAt'])
+        && isValidId(data.pgId)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.reviewerName is string && data.reviewerName.size() >= 2 && data.reviewerName.size() <= 60
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 4 && data.comment.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['topic', 'type', 'ownerId', 'pgId', 'pgName', 'area', 'rentMin', 'rentMax', 'message', 'createdAt'])
+        && data.keys().hasOnly(['topic', 'type', 'ownerId', 'pgId', 'pgName', 'area', 'rentMin', 'rentMax', 'message', 'createdAt'])
+        && data.topic == 'all_users'
+        && data.type == 'new_pg'
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.pgId)
+        && data.pgName is string && data.pgName.size() >= 2 && data.pgName.size() <= 140
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 100
+        && data.rentMin is number && data.rentMin >= 1000
+        && data.rentMax is number && data.rentMax >= data.rentMin
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    // Strict PII isolation: users can only read/write their own profile
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'dob', 'email', 'address', 'phone', 'gender', 'occupation',
+          'collegeName', 'courseDegree', 'yearOfStudy', 'experienceYears',
+          'companyName', 'pgName', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Private favourites subcollection — never accessible to PG owners
+      match /favourites/{pgId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(pgId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(pgId)
+          && request.auth.uid == userId
+          && isValidFavourite(incoming())
+          && incoming().userId == userId
+          && incoming().pgId == pgId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/pgs/$(pgId))
+          && getAfter(/databases/$(database)/documents/pgs/$(pgId)).data.favouritesCount
+             == get(/databases/$(database)/documents/pgs/$(pgId)).data.favouritesCount + 1;
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(pgId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/pgs/$(pgId))
+          && getAfter(/databases/$(database)/documents/pgs/$(pgId)).data.favouritesCount
+             == get(/databases/$(database)/documents/pgs/$(pgId)).data.favouritesCount - 1;
+      }
+    }
+
+    // PG Hostel listings
+    match /pgs/{pgId} {
+      allow get: if isSignedIn() && isValidId(pgId) && existing().isPublished == true;
+      allow list: if isSignedIn() && resource.data.isPublished == true;
+      allow create: if isVerified()
+        && isValidId(pgId)
+        && isValidPg(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().favouritesCount == 0
+        && incoming().ratingAvg == 0
+        && incoming().ratingCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow update: if isVerified()
+        && isValidId(pgId)
+        && isValidPg(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: PG Owner updates their listing details
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'contact', 'email', 'address', 'area', 'lat', 'lng',
+              'rentMin', 'rentMax', 'gender', 'sharingTypes', 'roomType',
+              'food', 'features', 'photos', 'description', 'isPublished', 'updatedAt'
+            ])
+          )
+          // Action 2: Atomic favourite increment tied to user's private favourite doc
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['favouritesCount'])
+            && incoming().favouritesCount == existing().favouritesCount + 1
+            && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/favourites/$(pgId))
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/favourites/$(pgId))
+          )
+          // Action 3: Atomic favourite decrement tied to deleting user's private favourite doc
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['favouritesCount'])
+            && incoming().favouritesCount == existing().favouritesCount - 1
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid)/favourites/$(pgId))
+            && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/favourites/$(pgId))
+          )
+          // Action 4: Review aggregate increment
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['ratingAvg', 'ratingCount'])
+            && incoming().ratingCount == existing().ratingCount + 1
+            && incoming().ratingAvg >= 1
+            && incoming().ratingAvg <= 5
+          )
+        );
+      allow delete: if isVerified()
+        && isValidId(pgId)
+        && existing().ownerId == request.auth.uid;
+
+      // Verified reviews subcollection
+      match /reviews/{reviewId} {
+        allow get: if isSignedIn() && isValidId(pgId) && isValidId(reviewId)
+          && exists(/databases/$(database)/documents/pgs/$(pgId));
+        allow list: if isSignedIn() && resource.data.pgId == pgId;
+        allow create: if isVerified()
+          && isValidId(pgId)
+          && isValidId(reviewId)
+          && isValidReview(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().pgId == pgId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/pgs/$(pgId));
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(pgId)
+          && isValidId(reviewId)
+          && existing().userId == request.auth.uid;
+      }
+    }
+
+    // Topic-style New PG broadcast notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && existing().topic == 'all_users';
+      allow list: if isSignedIn() && resource.data.topic == 'all_users';
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/pgs/$(incoming().pgId))
+        && get(/databases/$(database)/documents/pgs/$(incoming().pgId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidId(notificationId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,99 @@
+name: Build Veera_Kavya_G_PG_IPA (iOS)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Production Web Bundle
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+        run: npm run build
+
+      - name: Add Capacitor iOS Platform
+        run: |
+          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap add ios
+          npx cap sync ios
+          if [ -f "ios/App/Podfile" ] && [ ! -d "ios/App/App.xcworkspace" ]; then
+            (cd ios/App && pod install)
+          fi
+
+      - name: Configure iOS Display Name, Location Permissions & App Icon
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'PGI Stay'" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'PGI Stay'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'PGI Stay uses your location to discover verified PG hostels near you.'" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'PGI Stay uses your location to discover verified PG hostels near you.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :NSLocationAlwaysAndWhenInUseUsageDescription 'PGI Stay uses your location to discover verified PG hostels near you.'" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string 'PGI Stay uses your location to discover verified PG hostels near you.'" "$PLIST"
+
+          if [ -f "public/pwa-512x512.png" ] && [ -d "ios/App/App/Assets.xcassets/AppIcon.appiconset" ]; then
+            ICON_TARGET=$(find ios/App/App/Assets.xcassets/AppIcon.appiconset -maxdepth 1 -name "*.png" | head -n 1)
+            if [ -n "$ICON_TARGET" ]; then
+              sips -z 1024 1024 public/pwa-512x512.png --out "$ICON_TARGET"
+            fi
+          fi
+
+      - name: Compile iOS Release Bundle & Package IPA
+        working-directory: ios/App
+        run: |
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild \
+              -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath build \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          else
+            xcodebuild \
+              -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath build \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          fi
+
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Error: Compiled .app bundle not found."
+            exit 1
+          fi
+
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r -y ../../Veera_Kavya_G_PG_IPA.ipa Payload
+          ls -lh ../../Veera_Kavya_G_PG_IPA.ipa
+
+      - name: Upload Veera_Kavya_G_PG_IPA.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Veera_Kavya_G_PG_IPA
+          path: Veera_Kavya_G_PG_IPA.ipa

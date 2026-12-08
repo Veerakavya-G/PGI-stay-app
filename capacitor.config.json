@@ -1,0 +1,16 @@
+{
+  "appId": "com.pgi.pgistay",
+  "appName": "PGI Stay",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#1E4D2B"
+  },
+  "ios": {
+    "backgroundColor": "#1E4D2B",
+    "contentInset": "automatic"
+  }
+}
